@@ -1,4 +1,6 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
 import 'package:provider/provider.dart';
 import '../providers/course_provider.dart';
 import '../widgets/course_card.dart';
@@ -8,6 +10,19 @@ import 'favorites_page.dart';
 
 const String studentName = 'Komang Kynan Tristan Amandio';
 const String studentId = '2415051040';
+const String apiUrl = 'https://jsonplaceholder.typicode.com/posts';
+
+// Fungsi sementara HTTP GET pada Tahap 2 (akan dipindah ke service pada Tahap 4)
+Future<List<dynamic>> fetchCoursesFromApi() async {
+  final response = await http.get(Uri.parse(apiUrl));
+  debugPrint('HTTP Status Code: ${response.statusCode}');
+  if (response.statusCode == 200) {
+    final list = jsonDecode(response.body) as List<dynamic>;
+    debugPrint('Jumlah item API: ${list.length}');
+    return list;
+  }
+  throw Exception('HTTP ${response.statusCode}');
+}
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -18,6 +33,13 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> {
   int _selectedIndex = 0;
+  late Future<List<dynamic>> _apiPostsFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _apiPostsFuture = fetchCoursesFromApi();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -36,19 +58,11 @@ class _HomePageState extends State<HomePage> {
           backgroundColor: Colors.grey[100],
           appBar: AppBar(
             title: const Text(
-              'Course Explorer v2',
+              'Course Data Manager - Tahap 2',
               style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
             ),
             backgroundColor: Colors.indigo,
             centerTitle: true,
-            actions: [
-              IconButton(
-                tooltip: 'Simulasi Error (Kasus C)',
-                icon: const Icon(Icons.bug_report_outlined, color: Colors.white),
-                onPressed: () =>
-                    context.read<CourseProvider>().loadCourses(simulateError: true),
-              ),
-            ],
           ),
           body: SafeArea(
             child: Row(
@@ -58,28 +72,10 @@ class _HomePageState extends State<HomePage> {
                     selectedIndex: _selectedIndex,
                     onDestinationSelected: (idx) => setState(() => _selectedIndex = idx),
                     labelType: NavigationRailLabelType.all,
-                    destinations: [
-                      const NavigationRailDestination(
-                        icon: Icon(Icons.home_outlined),
-                        selectedIcon: Icon(Icons.home),
-                        label: Text('Home'),
-                      ),
-                      const NavigationRailDestination(
-                        icon: Icon(Icons.menu_book_outlined),
-                        selectedIcon: Icon(Icons.menu_book),
-                        label: Text('Courses'),
-                      ),
-                      NavigationRailDestination(
-                        icon: Badge(
-                          label: Text('${provider.favoriteCount}'),
-                          child: const Icon(Icons.favorite_outline),
-                        ),
-                        selectedIcon: Badge(
-                          label: Text('${provider.favoriteCount}'),
-                          child: const Icon(Icons.favorite, color: Colors.red),
-                        ),
-                        label: const Text('Favorites'),
-                      ),
+                    destinations: const [
+                      NavigationRailDestination(icon: Icon(Icons.home), label: Text('Home')),
+                      NavigationRailDestination(icon: Icon(Icons.menu_book), label: Text('Courses')),
+                      NavigationRailDestination(icon: Icon(Icons.favorite), label: Text('Favorites')),
                     ],
                   ),
                 Expanded(child: pages[_selectedIndex]),
@@ -92,25 +88,10 @@ class _HomePageState extends State<HomePage> {
                   selectedIndex: _selectedIndex,
                   onDestinationSelected: (idx) => setState(() => _selectedIndex = idx),
                   destinations: [
-                    const NavigationDestination(
-                      icon: Icon(Icons.home_outlined),
-                      selectedIcon: Icon(Icons.home),
-                      label: 'Home',
-                    ),
-                    const NavigationDestination(
-                      icon: Icon(Icons.menu_book_outlined),
-                      selectedIcon: Icon(Icons.menu_book),
-                      label: 'Courses',
-                    ),
+                    const NavigationDestination(icon: Icon(Icons.home), label: 'Home'),
+                    const NavigationDestination(icon: Icon(Icons.menu_book), label: 'Courses'),
                     NavigationDestination(
-                      icon: Badge(
-                        label: Text('${provider.favoriteCount}'),
-                        child: const Icon(Icons.favorite_outline),
-                      ),
-                      selectedIcon: Badge(
-                        label: Text('${provider.favoriteCount}'),
-                        child: const Icon(Icons.favorite, color: Colors.red),
-                      ),
+                      icon: Badge(label: Text('${provider.favoriteCount}'), child: const Icon(Icons.favorite)),
                       label: 'Favorites',
                     ),
                   ],
@@ -121,41 +102,6 @@ class _HomePageState extends State<HomePage> {
   }
 
   Widget _buildHomeTab(BuildContext context, CourseProvider provider) {
-    if (provider.isLoading) {
-      return const Center(child: CircularProgressIndicator());
-    }
-    if (provider.error != null) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(Icons.error_outline, color: Colors.red, size: 48),
-              const SizedBox(height: 8),
-              const Text(
-                '$studentId • $studentName',
-                style: TextStyle(fontWeight: FontWeight.bold, color: Colors.indigo),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'Gagal memuat data:\n${provider.error}',
-                textAlign: TextAlign.center,
-                style: const TextStyle(color: Colors.red),
-              ),
-              const SizedBox(height: 12),
-              ElevatedButton(
-                onPressed: () => context.read<CourseProvider>().loadCourses(),
-                child: const Text('Coba Lagi'),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-
-    final courses = provider.courses;
-
     return Padding(
       padding: const EdgeInsets.all(16.0),
       child: Column(
@@ -177,11 +123,7 @@ class _HomePageState extends State<HomePage> {
                   Expanded(
                     child: Text(
                       '$studentId • $studentName',
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.indigo,
-                      ),
+                      style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.indigo),
                     ),
                   ),
                 ],
@@ -189,68 +131,76 @@ class _HomePageState extends State<HomePage> {
             ),
           ),
           const SizedBox(height: 10),
-          Row(
-            children: [
-              Expanded(
-                child: Card(
+          FutureBuilder<List<dynamic>>(
+            future: _apiPostsFuture,
+            builder: (context, snapshot) {
+              if (snapshot.connectionState == ConnectionState.waiting) {
+                return const Card(
                   child: Padding(
-                    padding: const EdgeInsets.all(12),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                    padding: EdgeInsets.all(14),
+                    child: Row(
                       children: [
-                        const Text('Courses', style: TextStyle(fontSize: 12, color: Colors.grey)),
-                        const SizedBox(height: 2),
-                        Text(
-                          '${courses.length}',
-                          style: const TextStyle(
-                              fontSize: 20, fontWeight: FontWeight.bold, color: Colors.indigo),
-                        ),
+                        SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
+                        SizedBox(width: 12),
+                        Text('Mengambil data HTTP GET...'),
                       ],
                     ),
                   ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(12),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text('Favorites', style: TextStyle(fontSize: 12, color: Colors.grey)),
-                        const SizedBox(height: 2),
-                        Text(
-                          '${provider.favoriteCount}',
-                          style: const TextStyle(
-                              fontSize: 20, fontWeight: FontWeight.bold, color: Colors.red),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Expanded(
-            child: ListView.builder(
-              itemCount: courses.length,
-              itemBuilder: (context, index) {
-                final course = courses[index];
-                return CourseCard(
-                  course: course,
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => CourseDetailPage(course: course),
-                      ),
-                    );
-                  },
                 );
-              },
-            ),
+              }
+              if (snapshot.hasError) {
+                return Card(
+                  color: Colors.red.shade50,
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Text('Error HTTP GET: ${snapshot.error}', style: const TextStyle(color: Colors.red)),
+                  ),
+                );
+              }
+              final posts = snapshot.data!;
+              return Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: Colors.green.shade50,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: Colors.green.shade200),
+                      ),
+                      child: Text(
+                        'HTTP GET 200 OK • Jumlah item dari REST API: ${posts.length}',
+                        style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.green, fontSize: 13),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Expanded(
+                      child: ListView.builder(
+                        itemCount: posts.length > 5 ? 5 : posts.length,
+                        itemBuilder: (context, index) {
+                          final item = posts[index] as Map<String, dynamic>;
+                          return Card(
+                            margin: const EdgeInsets.symmetric(vertical: 4),
+                            child: ListTile(
+                              leading: CircleAvatar(child: Text('${item['id']}')),
+                              title: Text(
+                                '${item['title']}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(fontWeight: FontWeight.w600),
+                              ),
+                              subtitle: Text('Kode: API-${item['id']} • userId: ${item['userId']}'),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            },
           ),
         ],
       ),
