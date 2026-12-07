@@ -9,6 +9,39 @@ class CourseDetailPage extends StatelessWidget {
 
   const CourseDetailPage({super.key, required this.course});
 
+  Future<void> _confirmDelete(BuildContext context) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Hapus Course?'),
+        content: Text('Yakin ingin menghapus "${course.title}" (${course.code})?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: Colors.red),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Hapus'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true || !context.mounted) return;
+    final ok = await context.read<CourseProvider>().deleteCourse(course);
+    if (!context.mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(ok ? 'Course ${course.code} berhasil dihapus' : 'Gagal menghapus course'),
+        backgroundColor: ok ? Colors.green : Colors.red,
+      ),
+    );
+    if (ok) Navigator.pop(context);
+  }
+
   @override
   Widget build(BuildContext context) {
     final isFav = context.watch<CourseProvider>().isFavorite(course.code);
@@ -30,6 +63,11 @@ class CourseDetailPage extends StatelessWidget {
                 ),
               );
             },
+          ),
+          IconButton(
+            tooltip: 'Hapus Course',
+            icon: const Icon(Icons.delete_outline),
+            onPressed: () => _confirmDelete(context),
           ),
           IconButton(
             icon: Icon(isFav ? Icons.favorite : Icons.favorite_border),
@@ -65,8 +103,9 @@ class CourseDetailPage extends StatelessWidget {
                 const SizedBox(height: 6),
                 Text('Status           : ${course.status}', style: const TextStyle(fontSize: 15)),
                 const Divider(height: 24),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
                   children: [
                     ElevatedButton.icon(
                       onPressed: () {
@@ -79,6 +118,12 @@ class CourseDetailPage extends StatelessWidget {
                       },
                       icon: const Icon(Icons.edit),
                       label: const Text('Edit'),
+                    ),
+                    OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(foregroundColor: Colors.red),
+                      onPressed: () => _confirmDelete(context),
+                      icon: const Icon(Icons.delete_outline),
+                      label: const Text('Hapus'),
                     ),
                     ElevatedButton.icon(
                       onPressed: () =>

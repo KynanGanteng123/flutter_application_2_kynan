@@ -63,4 +63,14 @@ class CourseApiService {
       throw Exception('Gagal memperbarui course (HTTP ${response.statusCode})');
     }
   }
+
+  Future<void> deleteCourse(int id) async {
+    debugPrint('=== MENGHAPUS COURSE (HTTP DELETE) ===');
+    final response = await http.delete(Uri.parse('$baseUrl/$id'));
+    debugPrint('HTTP DELETE Status Code: ${response.statusCode}');
+
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw Exception('Gagal menghapus course (HTTP ${response.statusCode})');
+    }
+  }
 }

@@ -68,6 +68,23 @@ class CourseProvider extends ChangeNotifier {
     }
   }
 
+  Future<bool> deleteCourse(Course course) async {
+    isSaving = true;
+    notifyListeners();
+    try {
+      await repository.deleteCourse(course.id ?? 1);
+      favorites.remove(course.code);
+      await loadCourses();
+      return true;
+    } catch (e) {
+      error = e.toString();
+      return false;
+    } finally {
+      isSaving = false;
+      notifyListeners();
+    }
+  }
+
   void toggleFavorite(String code) {
     if (favorites.contains(code)) {
       favorites.remove(code);
