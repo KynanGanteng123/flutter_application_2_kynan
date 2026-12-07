@@ -1,26 +1,13 @@
-import 'dart:convert';
 import 'package:flutter/material.dart';
-import 'package:http/http.dart' as http;
 import 'package:provider/provider.dart';
-import '../models/course.dart';
 import '../providers/course_provider.dart';
+import '../widgets/course_card.dart';
+import 'course_detail_page.dart';
 import 'courses_page.dart';
 import 'favorites_page.dart';
 
 const String studentName = 'Komang Kynan Tristan Amandio';
 const String studentId = '2415051040';
-const String apiUrl = 'https://jsonplaceholder.typicode.com/posts';
-
-Future<List<Course>> fetchCourseModels() async {
-  final response = await http.get(Uri.parse(apiUrl));
-  if (response.statusCode == 200) {
-    final list = jsonDecode(response.body) as List<dynamic>;
-    return list
-        .map((e) => Course.fromJson(e as Map<String, dynamic>))
-        .toList();
-  }
-  throw Exception('HTTP ${response.statusCode}');
-}
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -31,13 +18,6 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> {
   int _selectedIndex = 0;
-  late Future<List<Course>> _coursesFuture;
-
-  @override
-  void initState() {
-    super.initState();
-    _coursesFuture = fetchCourseModels();
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -47,7 +27,7 @@ class _HomePageState extends State<HomePage> {
       builder: (context, constraints) {
         final isWide = constraints.maxWidth >= 600;
         final pages = [
-          _buildHomeTab(context),
+          _buildHomeTab(context, provider),
           const CoursesPage(),
           const FavoritesPage(),
         ];
@@ -56,7 +36,7 @@ class _HomePageState extends State<HomePage> {
           backgroundColor: Colors.grey[100],
           appBar: AppBar(
             title: const Text(
-              'Course Data Manager - Tahap 3',
+              'Course Data Manager - Tahap 4',
               style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
             ),
             backgroundColor: Colors.indigo,
@@ -99,7 +79,18 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  Widget _buildHomeTab(BuildContext context) {
+  Widget _buildHomeTab(BuildContext context, CourseProvider provider) {
+    if (provider.isLoading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (provider.error != null) {
+      return Center(
+        child: Text('Gagal memuat: ${provider.error}', style: const TextStyle(color: Colors.red)),
+      );
+    }
+
+    final courses = provider.courses;
+
     return Padding(
       padding: const EdgeInsets.all(16.0),
       child: Column(
@@ -129,45 +120,58 @@ class _HomePageState extends State<HomePage> {
             ),
           ),
           const SizedBox(height: 10),
-          FutureBuilder<List<Course>>(
-            future: _coursesFuture,
-            builder: (context, snapshot) {
-              if (snapshot.connectionState == ConnectionState.waiting) {
-                return const Center(child: CircularProgressIndicator());
-              }
-              if (snapshot.hasError) {
-                return Text('Error: ${snapshot.error}', style: const TextStyle(color: Colors.red));
-              }
-              final courses = snapshot.data!;
-              return Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Model Course.fromJson() (${courses.length} courses)',
-                      style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+          Row(
+            children: [
+              Expanded(
+                child: Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text('Courses (REST API)', style: TextStyle(fontSize: 12, color: Colors.grey)),
+                        Text('${courses.length}',
+                            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.indigo)),
+                      ],
                     ),
-                    const SizedBox(height: 8),
-                    Expanded(
-                      child: ListView.builder(
-                        itemCount: courses.length > 5 ? 5 : courses.length,
-                        itemBuilder: (context, index) {
-                          final c = courses[index];
-                          return Card(
-                            margin: const EdgeInsets.symmetric(vertical: 4),
-                            child: ListTile(
-                              leading: const Icon(Icons.book, color: Colors.indigo),
-                              title: Text(c.title, maxLines: 1, overflow: TextOverflow.ellipsis),
-                              subtitle: Text('${c.code} • ${c.credits} SKS • status: ${c.status}'),
-                            ),
-                          );
-                        },
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
-              );
-            },
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text('Favorites', style: TextStyle(fontSize: 12, color: Colors.grey)),
+                        Text('${provider.favoriteCount}',
+                            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.red)),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Expanded(
+            child: ListView.builder(
+              itemCount: courses.length,
+              itemBuilder: (context, index) {
+                final course = courses[index];
+                return CourseCard(
+                  course: course,
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => CourseDetailPage(course: course)),
+                    );
+                  },
+                );
+              },
+            ),
           ),
         ],
       ),
