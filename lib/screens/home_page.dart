@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/course_provider.dart';
 import '../widgets/course_card.dart';
+import '../widgets/error_view.dart';
 import 'course_detail_page.dart';
 import 'courses_page.dart';
 import 'favorites_page.dart';
@@ -36,11 +37,24 @@ class _HomePageState extends State<HomePage> {
           backgroundColor: Colors.grey[100],
           appBar: AppBar(
             title: const Text(
-              'Course Data Manager - Tahap 4',
+              'Course Data Manager - Tahap 5',
               style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
             ),
             backgroundColor: Colors.indigo,
             centerTitle: true,
+            actions: [
+              IconButton(
+                tooltip: 'Refresh',
+                icon: const Icon(Icons.refresh, color: Colors.white),
+                onPressed: () => context.read<CourseProvider>().loadCourses(),
+              ),
+              IconButton(
+                tooltip: 'Simulasi Error Endpoint',
+                icon: const Icon(Icons.bug_report_outlined, color: Colors.white),
+                onPressed: () =>
+                    context.read<CourseProvider>().loadCourses(simulateError: true),
+              ),
+            ],
           ),
           body: SafeArea(
             child: Row(
@@ -80,12 +94,68 @@ class _HomePageState extends State<HomePage> {
   }
 
   Widget _buildHomeTab(BuildContext context, CourseProvider provider) {
+    final identityBanner = Card(
+      elevation: 2,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      child: const Padding(
+        padding: EdgeInsets.all(14.0),
+        child: Row(
+          children: [
+            CircleAvatar(
+              radius: 24,
+              backgroundColor: Colors.indigo,
+              backgroundImage: AssetImage('assets/images/profile.jpg'),
+            ),
+            SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                '$studentId • $studentName',
+                style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.indigo),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+
     if (provider.isLoading) {
-      return const Center(child: CircularProgressIndicator());
+      return Padding(
+        padding: const EdgeInsets.all(16.0),
+        child: Column(
+          children: [
+            identityBanner,
+            const Expanded(child: Center(child: CircularProgressIndicator())),
+          ],
+        ),
+      );
     }
+
     if (provider.error != null) {
-      return Center(
-        child: Text('Gagal memuat: ${provider.error}', style: const TextStyle(color: Colors.red)),
+      return Padding(
+        padding: const EdgeInsets.all(16.0),
+        child: Column(
+          children: [
+            identityBanner,
+            Expanded(
+              child: ErrorView(
+                message: provider.error!,
+                onRetry: () => context.read<CourseProvider>().loadCourses(),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    if (provider.courses.isEmpty) {
+      return Padding(
+        padding: const EdgeInsets.all(16.0),
+        child: Column(
+          children: [
+            identityBanner,
+            const Expanded(child: Center(child: Text('Data course belum tersedia'))),
+          ],
+        ),
       );
     }
 
@@ -96,29 +166,7 @@ class _HomePageState extends State<HomePage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Card(
-            elevation: 2,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-            child: const Padding(
-              padding: EdgeInsets.all(14.0),
-              child: Row(
-                children: [
-                  CircleAvatar(
-                    radius: 24,
-                    backgroundColor: Colors.indigo,
-                    backgroundImage: AssetImage('assets/images/profile.jpg'),
-                  ),
-                  SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      '$studentId • $studentName',
-                      style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.indigo),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
+          identityBanner,
           const SizedBox(height: 10),
           Row(
             children: [

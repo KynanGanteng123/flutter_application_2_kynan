@@ -20,13 +20,13 @@ class CourseProvider extends ChangeNotifier {
 
   bool isFavorite(String code) => favorites.contains(code);
 
-  Future<void> loadCourses() async {
+  Future<void> loadCourses({bool simulateError = false}) async {
     isLoading = true;
     error = null;
     notifyListeners();
 
     try {
-      courses = await repository.getCourses();
+      courses = await repository.getCourses(simulateError: simulateError);
     } catch (e) {
       error = e.toString();
     } finally {

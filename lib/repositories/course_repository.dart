@@ -7,7 +7,7 @@ class CourseRepository {
 
   CourseRepository(this.service);
 
-  Future<List<Course>> getCourses() {
-    return service.getCourses();
+  Future<List<Course>> getCourses({bool simulateError = false}) {
+    return service.getCourses(simulateError: simulateError);
   }
 }

@@ -11,9 +11,10 @@ class CourseApiService {
 
   final String baseUrl;
 
-  Future<List<Course>> getCourses() async {
+  Future<List<Course>> getCourses({bool simulateError = false}) async {
     debugPrint('=== MULAI REST API ===');
-    final response = await http.get(Uri.parse(baseUrl));
+    final target = simulateError ? '$baseUrl-salah-404' : baseUrl;
+    final response = await http.get(Uri.parse(target));
     debugPrint('HTTP Status Code: ${response.statusCode}');
 
     if (response.statusCode != 200) {
@@ -21,7 +22,7 @@ class CourseApiService {
     }
 
     final List<dynamic> data = jsonDecode(response.body) as List<dynamic>;
-    final courses = data.map((item) {
+    return data.map((item) {
       final post = item as Map<String, dynamic>;
       return Course(
         id: post['id'] as int?,
@@ -31,8 +32,5 @@ class CourseApiService {
         status: 'planned',
       );
     }).toList();
-
-    debugPrint('Jumlah item: ${courses.length}');
-    return courses;
   }
 }
