@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show rootBundle;
+import 'course_provider.dart';
 
 const String studentName = 'Komang Kynan Tristan Amandio';
 const String studentId = '2415051040';
@@ -16,7 +17,7 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      title: 'Course Explorer - Tahap 4',
+      title: 'Course Explorer - Tahap 5',
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.indigo),
         useMaterial3: true,
@@ -40,9 +41,7 @@ class DashboardPage extends StatefulWidget {
 
 class _DashboardPageState extends State<DashboardPage> {
   late Future<Map<String, dynamic>> studentFuture;
-  final Set<String> _favorites = {};
-  // ValueNotifier untuk memantau jumlah favorite tanpa rebuild seluruh parent
-  final ValueNotifier<int> _favoriteCounter = ValueNotifier<int>(0);
+  final CourseProvider _courseProvider = CourseProvider();
 
   @override
   void initState() {
@@ -52,19 +51,8 @@ class _DashboardPageState extends State<DashboardPage> {
 
   @override
   void dispose() {
-    _favoriteCounter.dispose();
+    _courseProvider.dispose();
     super.dispose();
-  }
-
-  void _toggleFavorite(String code) {
-    setState(() {
-      if (_favorites.contains(code)) {
-        _favorites.remove(code);
-      } else {
-        _favorites.add(code);
-      }
-    });
-    _favoriteCounter.value = _favorites.length;
   }
 
   @override
@@ -73,7 +61,7 @@ class _DashboardPageState extends State<DashboardPage> {
       backgroundColor: Colors.grey[100],
       appBar: AppBar(
         title: const Text(
-          'Course Explorer - Tahap 4',
+          'Course Explorer - Tahap 5',
           style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
         ),
         backgroundColor: Colors.indigo,
@@ -93,80 +81,79 @@ class _DashboardPageState extends State<DashboardPage> {
             final data = snapshot.data!;
             final courses = data['courses'] as List<dynamic>;
 
-            return Padding(
-              padding: const EdgeInsets.all(16.0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Card(
-                    elevation: 3,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                    child: const Padding(
-                      padding: EdgeInsets.all(14.0),
-                      child: Row(
-                        children: [
-                          CircleAvatar(
-                            radius: 26,
-                            backgroundColor: Colors.indigo,
-                            backgroundImage: AssetImage('assets/images/profile.jpg'),
-                          ),
-                          SizedBox(width: 14),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  studentName,
-                                  style: TextStyle(
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.bold,
-                                    color: Colors.indigo,
-                                  ),
-                                ),
-                                SizedBox(height: 3),
-                                Text(
-                                  'NIM: $studentId • ValueNotifier Demo',
-                                  style: TextStyle(fontSize: 12, color: Colors.grey),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  Row(
+            return ListenableBuilder(
+              listenable: _courseProvider,
+              builder: (context, _) {
+                return Padding(
+                  padding: const EdgeInsets.all(16.0),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Expanded(
-                        child: Card(
-                          child: Padding(
-                            padding: const EdgeInsets.all(12),
-                            child: Row(
-                              children: [
-                                const Icon(Icons.book, color: Colors.indigo),
-                                const SizedBox(width: 10),
-                                Column(
+                      Card(
+                        elevation: 3,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                        child: const Padding(
+                          padding: EdgeInsets.all(14.0),
+                          child: Row(
+                            children: [
+                              CircleAvatar(
+                                radius: 26,
+                                backgroundColor: Colors.indigo,
+                                backgroundImage: AssetImage('assets/images/profile.jpg'),
+                              ),
+                              SizedBox(width: 14),
+                              Expanded(
+                                child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    const Text('Courses', style: TextStyle(fontSize: 12, color: Colors.grey)),
-                                    Text('${courses.length} Modul',
-                                        style: const TextStyle(
-                                            fontSize: 15, fontWeight: FontWeight.bold, color: Colors.indigo)),
+                                    Text(
+                                      studentName,
+                                      style: TextStyle(
+                                        fontSize: 15,
+                                        fontWeight: FontWeight.bold,
+                                        color: Colors.indigo,
+                                      ),
+                                    ),
+                                    SizedBox(height: 3),
+                                    Text(
+                                      'NIM: $studentId • ChangeNotifier Demo',
+                                      style: TextStyle(fontSize: 12, color: Colors.grey),
+                                    ),
                                   ],
                                 ),
-                              ],
-                            ),
+                              ),
+                            ],
                           ),
                         ),
                       ),
-                      const SizedBox(width: 8),
-                      // Hanya widget di dalam ValueListenableBuilder yang rebuild saat counter berubah
-                      Expanded(
-                        child: ValueListenableBuilder<int>(
-                          valueListenable: _favoriteCounter,
-                          builder: (context, value, child) {
-                            return Card(
+                      const SizedBox(height: 10),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Card(
+                              child: Padding(
+                                padding: const EdgeInsets.all(12),
+                                child: Row(
+                                  children: [
+                                    const Icon(Icons.book, color: Colors.indigo),
+                                    const SizedBox(width: 10),
+                                    Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        const Text('Courses', style: TextStyle(fontSize: 12, color: Colors.grey)),
+                                        Text('${courses.length} Modul',
+                                            style: const TextStyle(
+                                                fontSize: 15, fontWeight: FontWeight.bold, color: Colors.indigo)),
+                                      ],
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Card(
                               child: Padding(
                                 padding: const EdgeInsets.all(12),
                                 child: Row(
@@ -177,12 +164,47 @@ class _DashboardPageState extends State<DashboardPage> {
                                       crossAxisAlignment: CrossAxisAlignment.start,
                                       children: [
                                         const Text('Favorites', style: TextStyle(fontSize: 12, color: Colors.grey)),
-                                        Text('$value',
+                                        Text('${_courseProvider.favoriteCount}',
                                             style: const TextStyle(
                                                 fontSize: 15, fontWeight: FontWeight.bold, color: Colors.red)),
                                       ],
                                     ),
                                   ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      const Text(
+                        'Daftar Materi (ChangeNotifier + notifyListeners)',
+                        style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+                      ),
+                      const SizedBox(height: 8),
+                      Expanded(
+                        child: ListView.builder(
+                          itemCount: courses.length,
+                          itemBuilder: (context, index) {
+                            final course = courses[index] as Map<String, dynamic>;
+                            final code = course['code'] as String;
+                            final isFav = _courseProvider.isFavorite(code);
+                            return Card(
+                              margin: const EdgeInsets.symmetric(vertical: 4),
+                              child: ListTile(
+                                leading: Icon(
+                                  course['status'] == 'done' ? Icons.check_circle : Icons.sync,
+                                  color: course['status'] == 'done' ? Colors.green : Colors.blue,
+                                ),
+                                title: Text(course['title'] ?? '',
+                                    style: const TextStyle(fontWeight: FontWeight.w600)),
+                                subtitle: Text('Kode: $code • SKS: ${course['credits']}'),
+                                trailing: IconButton(
+                                  icon: Icon(
+                                    isFav ? Icons.favorite : Icons.favorite_border,
+                                    color: isFav ? Colors.red : Colors.grey,
+                                  ),
+                                  onPressed: () => _courseProvider.toggleFavorite(code),
                                 ),
                               ),
                             );
@@ -191,42 +213,8 @@ class _DashboardPageState extends State<DashboardPage> {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 12),
-                  const Text(
-                    'Daftar Materi (ValueNotifier + ValueListenableBuilder)',
-                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
-                  ),
-                  const SizedBox(height: 8),
-                  Expanded(
-                    child: ListView.builder(
-                      itemCount: courses.length,
-                      itemBuilder: (context, index) {
-                        final course = courses[index] as Map<String, dynamic>;
-                        final code = course['code'] as String;
-                        final isFav = _favorites.contains(code);
-                        return Card(
-                          margin: const EdgeInsets.symmetric(vertical: 4),
-                          child: ListTile(
-                            leading: Icon(
-                              course['status'] == 'done' ? Icons.check_circle : Icons.sync,
-                              color: course['status'] == 'done' ? Colors.green : Colors.blue,
-                            ),
-                            title: Text(course['title'] ?? '', style: const TextStyle(fontWeight: FontWeight.w600)),
-                            subtitle: Text('Kode: $code • SKS: ${course['credits']}'),
-                            trailing: IconButton(
-                              icon: Icon(
-                                isFav ? Icons.favorite : Icons.favorite_border,
-                                color: isFav ? Colors.red : Colors.grey,
-                              ),
-                              onPressed: () => _toggleFavorite(code),
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-                ],
-              ),
+                );
+              },
             );
           },
         ),
