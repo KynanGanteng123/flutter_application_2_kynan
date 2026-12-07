@@ -1,9 +1,8 @@
 import 'package:flutter/foundation.dart';
-import 'models/course.dart';
-import 'repositories/course_repository.dart';
+import '../models/course.dart';
+import '../repositories/course_repository.dart';
 
-// Provider dengan Async State (Initial, Loading, Success, Error)
-// Mahasiswa: Komang Kynan Tristan Amandio (2415051040)
+// Provider Layer — Mahasiswa: Komang Kynan Tristan Amandio (2415051040)
 class CourseProvider extends ChangeNotifier {
   final CourseRepository repository;
 
@@ -15,6 +14,9 @@ class CourseProvider extends ChangeNotifier {
   final Set<String> favorites = {};
 
   int get favoriteCount => favorites.length;
+
+  List<Course> get favoriteCourses =>
+      courses.where((c) => favorites.contains(c.code)).toList();
 
   bool isFavorite(String code) => favorites.contains(code);
 
