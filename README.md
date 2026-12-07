@@ -34,3 +34,12 @@ Screen / Widget  -->  Provider  -->  Repository  -->  Service / Data Source  -->
 - `flutter analyze` berjalan bersih tanpa error (`No issues found!`).
 - Repository siap di-push ke `https://github.com/KynanGanteng123/flutter_application_2_kynan.git`.
 
+## Dokumentasi REST Endpoint (Pertemuan 7 — Tahap 1)
+
+- **Endpoint**: `https://jsonplaceholder.typicode.com/posts`
+- **HTTP Method**: `GET`
+- **Status Code**: `200 OK`
+- **Resource**: `/posts` (daftar resource JSON array)
+- **Field JSON yang ditemukan**: `userId` (int), `id` (int), `title` (string), `body` (string)
+
+
