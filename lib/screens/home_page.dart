@@ -2,9 +2,8 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:provider/provider.dart';
+import '../models/course.dart';
 import '../providers/course_provider.dart';
-import '../widgets/course_card.dart';
-import 'course_detail_page.dart';
 import 'courses_page.dart';
 import 'favorites_page.dart';
 
@@ -12,14 +11,13 @@ const String studentName = 'Komang Kynan Tristan Amandio';
 const String studentId = '2415051040';
 const String apiUrl = 'https://jsonplaceholder.typicode.com/posts';
 
-// Fungsi sementara HTTP GET pada Tahap 2 (akan dipindah ke service pada Tahap 4)
-Future<List<dynamic>> fetchCoursesFromApi() async {
+Future<List<Course>> fetchCourseModels() async {
   final response = await http.get(Uri.parse(apiUrl));
-  debugPrint('HTTP Status Code: ${response.statusCode}');
   if (response.statusCode == 200) {
     final list = jsonDecode(response.body) as List<dynamic>;
-    debugPrint('Jumlah item API: ${list.length}');
-    return list;
+    return list
+        .map((e) => Course.fromJson(e as Map<String, dynamic>))
+        .toList();
   }
   throw Exception('HTTP ${response.statusCode}');
 }
@@ -33,12 +31,12 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> {
   int _selectedIndex = 0;
-  late Future<List<dynamic>> _apiPostsFuture;
+  late Future<List<Course>> _coursesFuture;
 
   @override
   void initState() {
     super.initState();
-    _apiPostsFuture = fetchCoursesFromApi();
+    _coursesFuture = fetchCourseModels();
   }
 
   @override
@@ -49,7 +47,7 @@ class _HomePageState extends State<HomePage> {
       builder: (context, constraints) {
         final isWide = constraints.maxWidth >= 600;
         final pages = [
-          _buildHomeTab(context, provider),
+          _buildHomeTab(context),
           const CoursesPage(),
           const FavoritesPage(),
         ];
@@ -58,7 +56,7 @@ class _HomePageState extends State<HomePage> {
           backgroundColor: Colors.grey[100],
           appBar: AppBar(
             title: const Text(
-              'Course Data Manager - Tahap 2',
+              'Course Data Manager - Tahap 3',
               style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
             ),
             backgroundColor: Colors.indigo,
@@ -101,7 +99,7 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  Widget _buildHomeTab(BuildContext context, CourseProvider provider) {
+  Widget _buildHomeTab(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.all(16.0),
       child: Column(
@@ -131,67 +129,36 @@ class _HomePageState extends State<HomePage> {
             ),
           ),
           const SizedBox(height: 10),
-          FutureBuilder<List<dynamic>>(
-            future: _apiPostsFuture,
+          FutureBuilder<List<Course>>(
+            future: _coursesFuture,
             builder: (context, snapshot) {
               if (snapshot.connectionState == ConnectionState.waiting) {
-                return const Card(
-                  child: Padding(
-                    padding: EdgeInsets.all(14),
-                    child: Row(
-                      children: [
-                        SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
-                        SizedBox(width: 12),
-                        Text('Mengambil data HTTP GET...'),
-                      ],
-                    ),
-                  ),
-                );
+                return const Center(child: CircularProgressIndicator());
               }
               if (snapshot.hasError) {
-                return Card(
-                  color: Colors.red.shade50,
-                  child: Padding(
-                    padding: const EdgeInsets.all(12),
-                    child: Text('Error HTTP GET: ${snapshot.error}', style: const TextStyle(color: Colors.red)),
-                  ),
-                );
+                return Text('Error: ${snapshot.error}', style: const TextStyle(color: Colors.red));
               }
-              final posts = snapshot.data!;
+              final courses = snapshot.data!;
               return Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: Colors.green.shade50,
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: Colors.green.shade200),
-                      ),
-                      child: Text(
-                        'HTTP GET 200 OK • Jumlah item dari REST API: ${posts.length}',
-                        style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.green, fontSize: 13),
-                      ),
+                    Text(
+                      'Model Course.fromJson() (${courses.length} courses)',
+                      style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
                     ),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 8),
                     Expanded(
                       child: ListView.builder(
-                        itemCount: posts.length > 5 ? 5 : posts.length,
+                        itemCount: courses.length > 5 ? 5 : courses.length,
                         itemBuilder: (context, index) {
-                          final item = posts[index] as Map<String, dynamic>;
+                          final c = courses[index];
                           return Card(
                             margin: const EdgeInsets.symmetric(vertical: 4),
                             child: ListTile(
-                              leading: CircleAvatar(child: Text('${item['id']}')),
-                              title: Text(
-                                '${item['title']}',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(fontWeight: FontWeight.w600),
-                              ),
-                              subtitle: Text('Kode: API-${item['id']} • userId: ${item['userId']}'),
+                              leading: const Icon(Icons.book, color: Colors.indigo),
+                              title: Text(c.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+                              subtitle: Text('${c.code} • ${c.credits} SKS • status: ${c.status}'),
                             ),
                           );
                         },
