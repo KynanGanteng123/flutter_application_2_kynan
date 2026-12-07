@@ -38,7 +38,7 @@ class _HomePageState extends State<HomePage> {
           backgroundColor: Colors.grey[100],
           appBar: AppBar(
             title: const Text(
-              'Course Data Manager - Tahap 9',
+              'Course Data Manager - Tahap 10',
               style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
             ),
             backgroundColor: Colors.indigo,
@@ -184,7 +184,7 @@ class _HomePageState extends State<HomePage> {
                 padding: const EdgeInsets.symmetric(vertical: 12),
               ),
               icon: const Icon(Icons.add),
-              label: const Text('+ Tambah Course', style: TextStyle(fontWeight: FontWeight.bold)),
+              label: const Text('Tambah Course', style: TextStyle(fontWeight: FontWeight.bold)),
             ),
           ),
           const SizedBox(height: 10),
