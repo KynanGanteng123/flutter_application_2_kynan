@@ -2,7 +2,7 @@ import 'package:flutter/foundation.dart';
 import '../models/course.dart';
 import '../repositories/course_repository.dart';
 
-// Provider Layer — Mahasiswa: Komang Kynan Tristan Amandio (2415051040)
+// Provider Layer dengan Error Handling & Guard — Komang Kynan Tristan Amandio (2415051040)
 class CourseProvider extends ChangeNotifier {
   final CourseRepository repository;
 
@@ -21,6 +21,14 @@ class CourseProvider extends ChangeNotifier {
 
   bool isFavorite(String code) => favorites.contains(code);
 
+  String _formatError(Object e) {
+    final raw = e.toString();
+    if (raw.contains('SocketException') || raw.contains('ClientException')) {
+      return 'Koneksi jaringan bermasalah. Periksa internet Anda dan coba lagi.';
+    }
+    return 'Gagal memproses data: $raw';
+  }
+
   Future<void> loadCourses({bool simulateError = false}) async {
     isLoading = true;
     error = null;
@@ -29,7 +37,7 @@ class CourseProvider extends ChangeNotifier {
     try {
       courses = await repository.getCourses(simulateError: simulateError);
     } catch (e) {
-      error = e.toString();
+      error = _formatError(e);
     } finally {
       isLoading = false;
       notifyListeners();
@@ -44,7 +52,7 @@ class CourseProvider extends ChangeNotifier {
       await loadCourses();
       return true;
     } catch (e) {
-      error = e.toString();
+      error = _formatError(e);
       return false;
     } finally {
       isSaving = false;
@@ -60,7 +68,7 @@ class CourseProvider extends ChangeNotifier {
       await loadCourses();
       return true;
     } catch (e) {
-      error = e.toString();
+      error = _formatError(e);
       return false;
     } finally {
       isSaving = false;
@@ -77,7 +85,7 @@ class CourseProvider extends ChangeNotifier {
       await loadCourses();
       return true;
     } catch (e) {
-      error = e.toString();
+      error = _formatError(e);
       return false;
     } finally {
       isSaving = false;
