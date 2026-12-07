@@ -4,12 +4,14 @@ import 'providers/course_provider.dart';
 import 'repositories/course_repository.dart';
 import 'screens/home_page.dart';
 import 'services/course_api_service.dart';
+import 'services/course_data_source.dart';
 
 const String studentName = 'Komang Kynan Tristan Amandio';
 const String studentId = '2415051040';
 
 void main() {
-  final repository = CourseRepository(CourseApiService(apiUrl));
+  final CourseDataSource dataSource = CourseApiService(apiUrl);
+  final repository = CourseRepository(dataSource);
   runApp(
     ChangeNotifierProvider(
       create: (_) => CourseProvider(repository)..loadCourses(),

@@ -2,15 +2,17 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import '../models/course.dart';
+import 'course_data_source.dart';
 
 const String apiUrl = 'https://jsonplaceholder.typicode.com/posts';
 
 // Service Layer — Mahasiswa: Komang Kynan Tristan Amandio (2415051040)
-class CourseApiService {
+class CourseApiService implements CourseDataSource {
   CourseApiService(this.baseUrl);
 
   final String baseUrl;
 
+  @override
   Future<List<Course>> getCourses({bool simulateError = false}) async {
     debugPrint('=== MULAI REST API ===');
     final target = simulateError ? '$baseUrl-salah-404' : baseUrl;
@@ -34,6 +36,7 @@ class CourseApiService {
     }).toList();
   }
 
+  @override
   Future<Course> createCourse(Course course) async {
     debugPrint('=== MEMBUAT COURSE BARU (HTTP POST) ===');
     final response = await http.post(
@@ -50,6 +53,7 @@ class CourseApiService {
     throw Exception('Gagal membuat course (HTTP ${response.statusCode})');
   }
 
+  @override
   Future<void> updateCourse(int id, Course course) async {
     debugPrint('=== MEMPERBARUI COURSE (HTTP PUT) ===');
     final response = await http.put(
@@ -64,6 +68,7 @@ class CourseApiService {
     }
   }
 
+  @override
   Future<void> deleteCourse(int id) async {
     debugPrint('=== MENGHAPUS COURSE (HTTP DELETE) ===');
     final response = await http.delete(Uri.parse('$baseUrl/$id'));
