@@ -41,6 +41,14 @@ class _HomePageState extends State<HomePage> {
             ),
             backgroundColor: Colors.indigo,
             centerTitle: true,
+            actions: [
+              IconButton(
+                tooltip: 'Simulasi Error (Kasus C)',
+                icon: const Icon(Icons.bug_report_outlined, color: Colors.white),
+                onPressed: () =>
+                    context.read<CourseProvider>().loadCourses(simulateError: true),
+              ),
+            ],
           ),
           body: SafeArea(
             child: Row(
@@ -124,7 +132,12 @@ class _HomePageState extends State<HomePage> {
             mainAxisSize: MainAxisSize.min,
             children: [
               const Icon(Icons.error_outline, color: Colors.red, size: 48),
-              const SizedBox(height: 10),
+              const SizedBox(height: 8),
+              const Text(
+                '$studentId • $studentName',
+                style: TextStyle(fontWeight: FontWeight.bold, color: Colors.indigo),
+              ),
+              const SizedBox(height: 8),
               Text(
                 'Gagal memuat data:\n${provider.error}',
                 textAlign: TextAlign.center,

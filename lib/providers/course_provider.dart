@@ -2,7 +2,13 @@ import 'package:flutter/foundation.dart';
 import '../models/course.dart';
 import '../repositories/course_repository.dart';
 
-// Provider Layer — Mahasiswa: Komang Kynan Tristan Amandio (2415051040)
+/*
+ * Catatan Debugging State Management (Tahap 15):
+ * - Kasus A: Jika notifyListeners() dihapus, data berubah tetapi UI tidak rebuild.
+ * - Kasus B: Memanggil context.read/watch di atas ChangeNotifierProvider memicu ProviderNotFoundException.
+ * - Kasus C: Error pada CourseService ditangkap try-catch dan disimpan di `error` untuk UI error state.
+ * - Kasus D: Sebelum setState() setelah proses async, periksa `if (!mounted) return;` pada StatefulWidget.
+ */
 class CourseProvider extends ChangeNotifier {
   final CourseRepository repository;
 
