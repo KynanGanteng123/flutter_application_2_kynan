@@ -10,6 +10,7 @@ class CourseProvider extends ChangeNotifier {
 
   List<Course> courses = [];
   bool isLoading = false;
+  bool isSaving = false;
   String? error;
   final Set<String> favorites = {};
 
@@ -31,6 +32,22 @@ class CourseProvider extends ChangeNotifier {
       error = e.toString();
     } finally {
       isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  Future<bool> createCourse(Course course) async {
+    isSaving = true;
+    notifyListeners();
+    try {
+      await repository.createCourse(course);
+      await loadCourses();
+      return true;
+    } catch (e) {
+      error = e.toString();
+      return false;
+    } finally {
+      isSaving = false;
       notifyListeners();
     }
   }

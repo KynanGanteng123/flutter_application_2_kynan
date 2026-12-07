@@ -33,4 +33,20 @@ class CourseApiService {
       );
     }).toList();
   }
+
+  Future<Course> createCourse(Course course) async {
+    debugPrint('=== MEMBUAT COURSE BARU (HTTP POST) ===');
+    final response = await http.post(
+      Uri.parse(baseUrl),
+      headers: {'Content-Type': 'application/json'},
+      body: jsonEncode(course.toJson()),
+    );
+    debugPrint('HTTP POST Status Code: ${response.statusCode}');
+
+    if (response.statusCode == 200 || response.statusCode == 201) {
+      final data = jsonDecode(response.body) as Map<String, dynamic>;
+      return Course.fromJson(data);
+    }
+    throw Exception('Gagal membuat course (HTTP ${response.statusCode})');
+  }
 }

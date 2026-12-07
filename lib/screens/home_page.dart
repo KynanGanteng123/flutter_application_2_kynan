@@ -4,6 +4,7 @@ import '../providers/course_provider.dart';
 import '../widgets/course_card.dart';
 import '../widgets/error_view.dart';
 import 'course_detail_page.dart';
+import 'course_form_page.dart';
 import 'courses_page.dart';
 import 'favorites_page.dart';
 
@@ -37,7 +38,7 @@ class _HomePageState extends State<HomePage> {
           backgroundColor: Colors.grey[100],
           appBar: AppBar(
             title: const Text(
-              'Course Data Manager - Tahap 5',
+              'Course Data Manager - Tahap 6',
               style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
             ),
             backgroundColor: Colors.indigo,
@@ -167,6 +168,25 @@ class _HomePageState extends State<HomePage> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           identityBanner,
+          const SizedBox(height: 10),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton.tonalIcon(
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const CourseFormPage()),
+                );
+              },
+              style: FilledButton.styleFrom(
+                backgroundColor: Colors.teal.shade50,
+                foregroundColor: Colors.teal.shade800,
+                padding: const EdgeInsets.symmetric(vertical: 12),
+              ),
+              icon: const Icon(Icons.add),
+              label: const Text('+ Tambah Course', style: TextStyle(fontWeight: FontWeight.bold)),
+            ),
+          ),
           const SizedBox(height: 10),
           Row(
             children: [
