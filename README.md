@@ -1,17 +1,29 @@
-# flutter_application_2_kynan
+# Course Explorer v2 — State Management & Mobile App Architecture
 
-A new Flutter project.
+Aplikasi Flutter untuk **Worksheet Pertemuan 6** (*State Management & Mobile Application Architecture*).
 
-## Getting Started
+- **Nama**: Komang Kynan Tristan Amandio
+- **NIM**: 2415051040
 
-This project is a starting point for a Flutter application.
+## Arah Dependency (Dependency Direction)
 
-A few resources to get you started if this is your first Flutter project:
+```text
+Screen / Widget  -->  Provider  -->  Repository  -->  Service / Data Source  -->  JSON Asset
+```
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+## Tanggung Jawab Setiap Folder (`lib/`)
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+| Folder | Tanggung Jawab |
+|---|---|
+| `lib/models/` | Representasi data terstruktur (`Course`) dan parsing JSON (`Course.fromJson`). |
+| `lib/services/` | Detail teknis akses sumber data (`rootBundle.loadString`, `jsonDecode`). Tidak berisi UI/Widget. |
+| `lib/repositories/` | Lapisan abstraksi data antara `Provider` dan `Service`. |
+| `lib/providers/` | Mengelola shared state (`favorites`), async state (`isLoading`, `error`, `courses`), serta memanggil `notifyListeners()`. Tidak menyimpan `BuildContext`. |
+| `lib/screens/` | Halaman UI (`HomePage`, `CoursesPage`, `FavoritesPage`, `CourseDetailPage`) yang membaca/mengubah state melalui Provider. |
+| `lib/widgets/` | Komponen UI reusable (`CourseCard`) tanpa akses langsung ke data source. |
+
+## Hasil Audit Arsitektur
+
+- `screens/` dan `widgets/` tidak memanggil `rootBundle` maupun `jsonDecode`.
+- `services/` tidak mengimpor `material.dart` atau widget Flutter.
+- `providers/` tidak menyimpan `BuildContext` sebagai state.
