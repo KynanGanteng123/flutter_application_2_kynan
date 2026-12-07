@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:provider/provider.dart';
 import 'course_provider.dart';
+import 'models/course.dart';
 
 const String studentName = 'Komang Kynan Tristan Amandio';
 const String studentId = '2415051040';
@@ -23,7 +24,7 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      title: 'Course Explorer - Tahap 7',
+      title: 'Course Explorer - Tahap 8',
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.indigo),
         useMaterial3: true,
@@ -33,9 +34,11 @@ class MyApp extends StatelessWidget {
   }
 }
 
-Future<Map<String, dynamic>> loadStudentData() async {
+Future<List<Course>> loadCoursesFromJson() async {
   final jsonString = await rootBundle.loadString('assets/data/student_data.json');
-  return jsonDecode(jsonString) as Map<String, dynamic>;
+  final data = jsonDecode(jsonString) as Map<String, dynamic>;
+  final rawList = data['courses'] as List<dynamic>;
+  return rawList.map((e) => Course.fromJson(e as Map<String, dynamic>)).toList();
 }
 
 class DashboardPage extends StatefulWidget {
@@ -46,12 +49,12 @@ class DashboardPage extends StatefulWidget {
 }
 
 class _DashboardPageState extends State<DashboardPage> {
-  late Future<Map<String, dynamic>> studentFuture;
+  late Future<List<Course>> coursesFuture;
 
   @override
   void initState() {
     super.initState();
-    studentFuture = loadStudentData();
+    coursesFuture = loadCoursesFromJson();
   }
 
   @override
@@ -60,15 +63,15 @@ class _DashboardPageState extends State<DashboardPage> {
       backgroundColor: Colors.grey[100],
       appBar: AppBar(
         title: const Text(
-          'Course Explorer - Tahap 7',
+          'Course Explorer - Tahap 8',
           style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
         ),
         backgroundColor: Colors.indigo,
         centerTitle: true,
       ),
       body: SafeArea(
-        child: FutureBuilder<Map<String, dynamic>>(
-          future: studentFuture,
+        child: FutureBuilder<List<Course>>(
+          future: coursesFuture,
           builder: (context, snapshot) {
             if (snapshot.connectionState == ConnectionState.waiting) {
               return const Center(child: CircularProgressIndicator());
@@ -77,8 +80,7 @@ class _DashboardPageState extends State<DashboardPage> {
               return Center(child: Text('Error: ${snapshot.error}'));
             }
 
-            final data = snapshot.data!;
-            final courses = data['courses'] as List<dynamic>;
+            final courses = snapshot.data!;
 
             return Padding(
               padding: const EdgeInsets.all(16.0),
@@ -112,7 +114,7 @@ class _DashboardPageState extends State<DashboardPage> {
                                 ),
                                 SizedBox(height: 3),
                                 Text(
-                                  'NIM: $studentId • watch(), read(), Consumer',
+                                  'NIM: $studentId • Model Course.fromJson',
                                   style: TextStyle(fontSize: 12, color: Colors.grey),
                                 ),
                               ],
@@ -148,13 +150,12 @@ class _DashboardPageState extends State<DashboardPage> {
                         ),
                       ),
                       const SizedBox(width: 8),
-                      // Menggunakan context.watch() khusus pada widget ringkasan ini
                       const Expanded(child: FavoriteSummaryCard()),
                     ],
                   ),
                   const SizedBox(height: 12),
                   const Text(
-                    'Daftar Materi (Consumer + read())',
+                    'Daftar Materi (Objek Model Course)',
                     style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 8),
@@ -162,30 +163,34 @@ class _DashboardPageState extends State<DashboardPage> {
                     child: ListView.builder(
                       itemCount: courses.length,
                       itemBuilder: (context, index) {
-                        final course = courses[index] as Map<String, dynamic>;
-                        final code = course['code'] as String;
+                        final course = courses[index];
                         return Card(
                           margin: const EdgeInsets.symmetric(vertical: 4),
                           child: ListTile(
                             leading: Icon(
-                              course['status'] == 'done' ? Icons.check_circle : Icons.sync,
-                              color: course['status'] == 'done' ? Colors.green : Colors.blue,
+                              course.status == 'done'
+                                  ? Icons.check_circle
+                                  : course.status == 'active'
+                                      ? Icons.sync
+                                      : Icons.schedule,
+                              color: course.status == 'done'
+                                  ? Colors.green
+                                  : course.status == 'active'
+                                      ? Colors.blue
+                                      : Colors.orange,
                             ),
-                            title: Text(course['title'] ?? '',
-                                style: const TextStyle(fontWeight: FontWeight.w600)),
-                            subtitle: Text('Kode: $code • SKS: ${course['credits']}'),
-                            // Consumer membatasi rebuild hanya pada IconButton favorite
+                            title: Text(course.title, style: const TextStyle(fontWeight: FontWeight.w600)),
+                            subtitle: Text('${course.code} • ${course.credits} SKS • ${course.status}'),
                             trailing: Consumer<CourseProvider>(
                               builder: (context, provider, _) {
-                                final isFav = provider.isFavorite(code);
+                                final isFav = provider.isFavorite(course.code);
                                 return IconButton(
                                   icon: Icon(
                                     isFav ? Icons.favorite : Icons.favorite_border,
                                     color: isFav ? Colors.red : Colors.grey,
                                   ),
-                                  onPressed: () {
-                                    context.read<CourseProvider>().toggleFavorite(code);
-                                  },
+                                  onPressed: () =>
+                                      context.read<CourseProvider>().toggleFavorite(course.code),
                                 );
                               },
                             ),
