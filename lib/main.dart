@@ -1,9 +1,8 @@
-import 'dart:convert';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart' show rootBundle;
 import 'package:provider/provider.dart';
 import 'course_provider.dart';
 import 'models/course.dart';
+import 'services/course_service.dart';
 
 const String studentName = 'Komang Kynan Tristan Amandio';
 const String studentId = '2415051040';
@@ -24,7 +23,7 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      title: 'Course Explorer - Tahap 8',
+      title: 'Course Explorer - Tahap 9',
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.indigo),
         useMaterial3: true,
@@ -32,13 +31,6 @@ class MyApp extends StatelessWidget {
       home: const DashboardPage(),
     );
   }
-}
-
-Future<List<Course>> loadCoursesFromJson() async {
-  final jsonString = await rootBundle.loadString('assets/data/student_data.json');
-  final data = jsonDecode(jsonString) as Map<String, dynamic>;
-  final rawList = data['courses'] as List<dynamic>;
-  return rawList.map((e) => Course.fromJson(e as Map<String, dynamic>)).toList();
 }
 
 class DashboardPage extends StatefulWidget {
@@ -49,12 +41,13 @@ class DashboardPage extends StatefulWidget {
 }
 
 class _DashboardPageState extends State<DashboardPage> {
+  final CourseService _courseService = CourseService();
   late Future<List<Course>> coursesFuture;
 
   @override
   void initState() {
     super.initState();
-    coursesFuture = loadCoursesFromJson();
+    coursesFuture = _courseService.loadCourses();
   }
 
   @override
@@ -63,7 +56,7 @@ class _DashboardPageState extends State<DashboardPage> {
       backgroundColor: Colors.grey[100],
       appBar: AppBar(
         title: const Text(
-          'Course Explorer - Tahap 8',
+          'Course Explorer - Tahap 9',
           style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
         ),
         backgroundColor: Colors.indigo,
@@ -114,7 +107,7 @@ class _DashboardPageState extends State<DashboardPage> {
                                 ),
                                 SizedBox(height: 3),
                                 Text(
-                                  'NIM: $studentId • Model Course.fromJson',
+                                  'NIM: $studentId • CourseService Data Source',
                                   style: TextStyle(fontSize: 12, color: Colors.grey),
                                 ),
                               ],
@@ -155,7 +148,7 @@ class _DashboardPageState extends State<DashboardPage> {
                   ),
                   const SizedBox(height: 12),
                   const Text(
-                    'Daftar Materi (Objek Model Course)',
+                    'Daftar Materi (Data dari CourseService)',
                     style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 8),
