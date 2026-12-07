@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'course_provider.dart';
-import 'models/course.dart';
 import 'repositories/course_repository.dart';
 import 'services/course_service.dart';
 
@@ -12,7 +11,7 @@ void main() {
   final repository = CourseRepository(CourseService());
   runApp(
     ChangeNotifierProvider(
-      create: (_) => CourseProvider(repository),
+      create: (_) => CourseProvider(repository)..loadCourses(),
       child: const MyApp(),
     ),
   );
@@ -25,7 +24,7 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      title: 'Course Explorer - Tahap 10',
+      title: 'Course Explorer - Tahap 11',
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.indigo),
         useMaterial3: true,
@@ -35,46 +34,59 @@ class MyApp extends StatelessWidget {
   }
 }
 
-class DashboardPage extends StatefulWidget {
+class DashboardPage extends StatelessWidget {
   const DashboardPage({super.key});
 
   @override
-  State<DashboardPage> createState() => _DashboardPageState();
-}
-
-class _DashboardPageState extends State<DashboardPage> {
-  late Future<List<Course>> coursesFuture;
-
-  @override
-  void initState() {
-    super.initState();
-    coursesFuture = context.read<CourseProvider>().fetchCoursesFromRepository();
-  }
-
-  @override
   Widget build(BuildContext context) {
+    final provider = context.watch<CourseProvider>();
+
     return Scaffold(
       backgroundColor: Colors.grey[100],
       appBar: AppBar(
         title: const Text(
-          'Course Explorer - Tahap 10',
+          'Course Explorer - Tahap 11',
           style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
         ),
         backgroundColor: Colors.indigo,
         centerTitle: true,
       ),
       body: SafeArea(
-        child: FutureBuilder<List<Course>>(
-          future: coursesFuture,
-          builder: (context, snapshot) {
-            if (snapshot.connectionState == ConnectionState.waiting) {
+        child: Builder(
+          builder: (context) {
+            // 1. Loading State
+            if (provider.isLoading) {
               return const Center(child: CircularProgressIndicator());
             }
-            if (snapshot.hasError) {
-              return Center(child: Text('Error: ${snapshot.error}'));
+
+            // 2. Error State
+            if (provider.error != null) {
+              return Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(24.0),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.error_outline, color: Colors.red, size: 48),
+                      const SizedBox(height: 12),
+                      Text(
+                        'Terjadi kesalahan:\n${provider.error}',
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(color: Colors.red),
+                      ),
+                      const SizedBox(height: 12),
+                      ElevatedButton(
+                        onPressed: () => context.read<CourseProvider>().loadCourses(),
+                        child: const Text('Coba Lagi'),
+                      ),
+                    ],
+                  ),
+                ),
+              );
             }
 
-            final courses = snapshot.data!;
+            // 3. Success State
+            final courses = provider.courses;
 
             return Padding(
               padding: const EdgeInsets.all(16.0),
@@ -108,7 +120,7 @@ class _DashboardPageState extends State<DashboardPage> {
                                 ),
                                 SizedBox(height: 3),
                                 Text(
-                                  'NIM: $studentId • CourseRepository Pattern',
+                                  'NIM: $studentId • Async State Provider',
                                   style: TextStyle(fontSize: 12, color: Colors.grey),
                                 ),
                               ],
@@ -144,12 +156,33 @@ class _DashboardPageState extends State<DashboardPage> {
                         ),
                       ),
                       const SizedBox(width: 8),
-                      const Expanded(child: FavoriteSummaryCard()),
+                      Expanded(
+                        child: Card(
+                          child: Padding(
+                            padding: const EdgeInsets.all(12),
+                            child: Row(
+                              children: [
+                                const Icon(Icons.favorite, color: Colors.red),
+                                const SizedBox(width: 10),
+                                Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    const Text('Favorites', style: TextStyle(fontSize: 12, color: Colors.grey)),
+                                    Text('${provider.favoriteCount}',
+                                        style: const TextStyle(
+                                            fontSize: 15, fontWeight: FontWeight.bold, color: Colors.red)),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
                     ],
                   ),
                   const SizedBox(height: 12),
                   const Text(
-                    'Daftar Materi (Provider -> Repository -> Service)',
+                    'Daftar Materi (Async Loading / Success / Error)',
                     style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 8),
@@ -158,6 +191,7 @@ class _DashboardPageState extends State<DashboardPage> {
                       itemCount: courses.length,
                       itemBuilder: (context, index) {
                         final course = courses[index];
+                        final isFav = provider.isFavorite(course.code);
                         return Card(
                           margin: const EdgeInsets.symmetric(vertical: 4),
                           child: ListTile(
@@ -175,18 +209,13 @@ class _DashboardPageState extends State<DashboardPage> {
                             ),
                             title: Text(course.title, style: const TextStyle(fontWeight: FontWeight.w600)),
                             subtitle: Text('${course.code} • ${course.credits} SKS • ${course.status}'),
-                            trailing: Consumer<CourseProvider>(
-                              builder: (context, provider, _) {
-                                final isFav = provider.isFavorite(course.code);
-                                return IconButton(
-                                  icon: Icon(
-                                    isFav ? Icons.favorite : Icons.favorite_border,
-                                    color: isFav ? Colors.red : Colors.grey,
-                                  ),
-                                  onPressed: () =>
-                                      context.read<CourseProvider>().toggleFavorite(course.code),
-                                );
-                              },
+                            trailing: IconButton(
+                              icon: Icon(
+                                isFav ? Icons.favorite : Icons.favorite_border,
+                                color: isFav ? Colors.red : Colors.grey,
+                              ),
+                              onPressed: () =>
+                                  context.read<CourseProvider>().toggleFavorite(course.code),
                             ),
                           ),
                         );
@@ -197,36 +226,6 @@ class _DashboardPageState extends State<DashboardPage> {
               ),
             );
           },
-        ),
-      ),
-    );
-  }
-}
-
-class FavoriteSummaryCard extends StatelessWidget {
-  const FavoriteSummaryCard({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final provider = context.watch<CourseProvider>();
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Row(
-          children: [
-            const Icon(Icons.favorite, color: Colors.red),
-            const SizedBox(width: 10),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text('Favorites', style: TextStyle(fontSize: 12, color: Colors.grey)),
-                Text(
-                  '${provider.favoriteCount}',
-                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Colors.red),
-                ),
-              ],
-            ),
-          ],
         ),
       ),
     );
