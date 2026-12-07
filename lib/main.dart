@@ -5,8 +5,8 @@ import 'config/supabase_config.dart';
 import 'providers/course_provider.dart';
 import 'repositories/course_repository.dart';
 import 'screens/home_page.dart';
-import 'services/course_api_service.dart';
 import 'services/course_data_source.dart';
+import 'services/course_supabase_service.dart';
 
 const String studentName = 'Komang Kynan Tristan Amandio';
 const String studentId = '2415051040';
@@ -18,8 +18,8 @@ Future<void> main() async {
     anonKey: supabaseAnonKey,
   );
 
-  // Perakitan service -> repository -> provider dilakukan setelah Supabase.initialize
-  final CourseDataSource dataSource = CourseApiService(apiUrl);
+  // Data source aktif: Supabase (cukup ubah 1 baris ini untuk berpindah REST <-> Supabase)
+  final CourseDataSource dataSource = CourseSupabaseService();
   final repository = CourseRepository(dataSource);
   runApp(
     ChangeNotifierProvider(

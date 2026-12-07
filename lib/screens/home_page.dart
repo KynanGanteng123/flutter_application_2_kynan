@@ -38,7 +38,7 @@ class _HomePageState extends State<HomePage> {
           backgroundColor: Colors.grey[100],
           appBar: AppBar(
             title: const Text(
-              'Course Data Manager - Tahap 10',
+              'Course Data Manager - Tahap 12',
               style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
             ),
             backgroundColor: Colors.indigo,
@@ -197,7 +197,7 @@ class _HomePageState extends State<HomePage> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text('Courses (REST API)', style: TextStyle(fontSize: 12, color: Colors.grey)),
+                        const Text('Courses (Supabase)', style: TextStyle(fontSize: 12, color: Colors.grey)),
                         Text('${courses.length}',
                             style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.indigo)),
                       ],
