@@ -5,15 +5,6 @@ import 'package:flutter/services.dart' show rootBundle;
 const String studentName = 'Komang Kynan Tristan Amandio';
 const String studentId = '2415051040';
 
-/*
- * Identifikasi 5 State pada Course Explorer (Tahap 1):
- * 1. showDetail (expand/collapse info detail card) -> Local State
- * 2. localBookmark (penanda sementara per item)    -> Local State
- * 3. favorites (daftar course favorit)             -> Shared State
- * 4. courses (daftar mata kuliah dari JSON)        -> Shared State
- * 5. studentProfile (identitas nama & NIM)         -> Shared State
- */
-
 void main() {
   runApp(const MyApp());
 }
@@ -25,7 +16,7 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      title: 'Course Explorer - Tahap 1',
+      title: 'Course Explorer - Tahap 2',
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.indigo),
         useMaterial3: true,
@@ -49,6 +40,8 @@ class DashboardPage extends StatefulWidget {
 
 class _DashboardPageState extends State<DashboardPage> {
   late Future<Map<String, dynamic>> studentFuture;
+  // Shared state disimpan di parent: memicu prop drilling ke child berjenjang
+  final Set<String> _favorites = {};
 
   @override
   void initState() {
@@ -56,33 +49,14 @@ class _DashboardPageState extends State<DashboardPage> {
     studentFuture = loadStudentData();
   }
 
-  Widget _buildSummaryCard(String title, String value, IconData icon, Color color) {
-    return Expanded(
-      child: Card(
-        elevation: 2,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 12),
-          child: Row(
-            children: [
-              Icon(icon, color: color, size: 26),
-              const SizedBox(width: 10),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(title, style: const TextStyle(fontSize: 12, color: Colors.grey)),
-                  const SizedBox(height: 2),
-                  Text(
-                    value,
-                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: color),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
+  void _toggleFavorite(String code) {
+    setState(() {
+      if (_favorites.contains(code)) {
+        _favorites.remove(code);
+      } else {
+        _favorites.add(code);
+      }
+    });
   }
 
   @override
@@ -91,7 +65,7 @@ class _DashboardPageState extends State<DashboardPage> {
       backgroundColor: Colors.grey[100],
       appBar: AppBar(
         title: const Text(
-          'Course Explorer - Tahap 1',
+          'Course Explorer - Tahap 2',
           style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
         ),
         backgroundColor: Colors.indigo,
@@ -110,8 +84,6 @@ class _DashboardPageState extends State<DashboardPage> {
 
             final data = snapshot.data!;
             final courses = data['courses'] as List<dynamic>;
-            final int totalCredits =
-                courses.fold(0, (sum, item) => sum + (item['credits'] as int));
 
             return Padding(
               padding: const EdgeInsets.all(16.0),
@@ -121,21 +93,21 @@ class _DashboardPageState extends State<DashboardPage> {
                   Card(
                     elevation: 3,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                    child: Padding(
-                      padding: const EdgeInsets.all(14.0),
+                    child: const Padding(
+                      padding: EdgeInsets.all(14.0),
                       child: Row(
                         children: [
-                          const CircleAvatar(
+                          CircleAvatar(
                             radius: 26,
                             backgroundColor: Colors.indigo,
                             backgroundImage: AssetImage('assets/images/profile.jpg'),
                           ),
-                          const SizedBox(width: 14),
+                          SizedBox(width: 14),
                           Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                const Text(
+                                Text(
                                   studentName,
                                   style: TextStyle(
                                     fontSize: 15,
@@ -143,10 +115,10 @@ class _DashboardPageState extends State<DashboardPage> {
                                     color: Colors.indigo,
                                   ),
                                 ),
-                                const SizedBox(height: 3),
+                                SizedBox(height: 3),
                                 Text(
-                                  'NIM: $studentId • Local State Demo',
-                                  style: const TextStyle(fontSize: 12, color: Colors.grey),
+                                  'NIM: $studentId • Prop Drilling Demo',
+                                  style: TextStyle(fontSize: 12, color: Colors.grey),
                                 ),
                               ],
                             ),
@@ -156,29 +128,18 @@ class _DashboardPageState extends State<DashboardPage> {
                     ),
                   ),
                   const SizedBox(height: 10),
-                  Row(
-                    children: [
-                      _buildSummaryCard('Courses', '${courses.length} Modul', Icons.book, Colors.indigo),
-                      const SizedBox(width: 8),
-                      _buildSummaryCard('Total SKS', '$totalCredits SKS', Icons.school, Colors.orange),
-                    ],
+                  // Child 1 menerima data favoriteCount dari parent
+                  SummaryHeaderWidget(
+                    totalCourses: courses.length,
+                    favoriteCount: _favorites.length,
                   ),
-                  const SizedBox(height: 14),
-                  const Text(
-                    'Daftar Materi (Tap untuk Local State Detail)',
-                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
-                  ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 12),
+                  // Child 2 menerima favorites & callback melewati widget perantara (prop drilling)
                   Expanded(
-                    child: ListView.builder(
-                      itemCount: courses.length,
-                      itemBuilder: (context, index) {
-                        final course = courses[index] as Map<String, dynamic>;
-                        return CourseItemTile(
-                          course: course,
-                          initiallyExpanded: index == 0,
-                        );
-                      },
+                    child: CourseSectionContainer(
+                      courses: courses,
+                      favorites: _favorites,
+                      onToggleFavorite: _toggleFavorite,
                     ),
                   ),
                 ],
@@ -191,94 +152,161 @@ class _DashboardPageState extends State<DashboardPage> {
   }
 }
 
-/// Widget dengan Local State menggunakan setState()
-class CourseItemTile extends StatefulWidget {
-  final Map<String, dynamic> course;
-  final bool initiallyExpanded;
+class SummaryHeaderWidget extends StatelessWidget {
+  final int totalCourses;
+  final int favoriteCount;
 
-  const CourseItemTile({
+  const SummaryHeaderWidget({
     super.key,
-    required this.course,
-    this.initiallyExpanded = false,
+    required this.totalCourses,
+    required this.favoriteCount,
   });
 
   @override
-  State<CourseItemTile> createState() => _CourseItemTileState();
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Expanded(
+          child: Card(
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Row(
+                children: [
+                  const Icon(Icons.book, color: Colors.indigo),
+                  const SizedBox(width: 10),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text('Courses', style: TextStyle(fontSize: 12, color: Colors.grey)),
+                      Text('$totalCourses Modul',
+                          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Colors.indigo)),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Card(
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Row(
+                children: [
+                  const Icon(Icons.favorite, color: Colors.red),
+                  const SizedBox(width: 10),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text('Favorites', style: TextStyle(fontSize: 12, color: Colors.grey)),
+                      Text('$favoriteCount Dipilih',
+                          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Colors.red)),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
 }
 
-class _CourseItemTileState extends State<CourseItemTile> {
-  late bool _showDetail;
-  bool _isFavoriteLocal = false;
+/// Wrapper perantara yang tidak memakai favorites, tetapi terpaksa meneruskannya (prop drilling)
+class CourseSectionContainer extends StatelessWidget {
+  final List<dynamic> courses;
+  final Set<String> favorites;
+  final ValueChanged<String> onToggleFavorite;
 
-  @override
-  void initState() {
-    super.initState();
-    _showDetail = widget.initiallyExpanded;
-  }
+  const CourseSectionContainer({
+    super.key,
+    required this.courses,
+    required this.favorites,
+    required this.onToggleFavorite,
+  });
 
   @override
   Widget build(BuildContext context) {
-    final String title = widget.course['title'] ?? '';
-    final String code = widget.course['code'] ?? '';
-    final int credits = widget.course['credits'] ?? 0;
-    final String status = widget.course['status'] ?? 'planned';
-
-    return Card(
-      margin: const EdgeInsets.symmetric(vertical: 5),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(12),
-        onTap: () {
-          setState(() {
-            _showDetail = !_showDetail;
-          });
-        },
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Icon(
-                    status == 'done' ? Icons.check_circle : Icons.sync,
-                    color: status == 'done' ? Colors.green : Colors.blue,
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      title,
-                      style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
-                    ),
-                  ),
-                  IconButton(
-                    icon: Icon(
-                      _isFavoriteLocal ? Icons.favorite : Icons.favorite_border,
-                      color: _isFavoriteLocal ? Colors.red : Colors.grey,
-                    ),
-                    onPressed: () {
-                      setState(() {
-                        _isFavoriteLocal = !_isFavoriteLocal;
-                      });
-                    },
-                  ),
-                  Icon(_showDetail ? Icons.expand_less : Icons.expand_more),
-                ],
-              ),
-              if (_showDetail) ...[
-                const Divider(),
-                Text(
-                  'Kode: $code • SKS: $credits • Status: $status',
-                  style: const TextStyle(fontSize: 12, color: Colors.black87),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  'Local State: _showDetail=$_showDetail, _isFavoriteLocal=$_isFavoriteLocal',
-                  style: const TextStyle(fontSize: 11, color: Colors.indigo),
-                ),
-              ],
-            ],
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Daftar Materi (Prop Drilling 3 Lapis)',
+          style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+        ),
+        const SizedBox(height: 8),
+        Expanded(
+          child: CourseListView(
+            courses: courses,
+            favorites: favorites,
+            onToggleFavorite: onToggleFavorite,
           ),
+        ),
+      ],
+    );
+  }
+}
+
+class CourseListView extends StatelessWidget {
+  final List<dynamic> courses;
+  final Set<String> favorites;
+  final ValueChanged<String> onToggleFavorite;
+
+  const CourseListView({
+    super.key,
+    required this.courses,
+    required this.favorites,
+    required this.onToggleFavorite,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView.builder(
+      itemCount: courses.length,
+      itemBuilder: (context, index) {
+        final course = courses[index] as Map<String, dynamic>;
+        final code = course['code'] as String;
+        return CourseItemCard(
+          course: course,
+          isFavorite: favorites.contains(code),
+          onToggle: () => onToggleFavorite(code),
+        );
+      },
+    );
+  }
+}
+
+class CourseItemCard extends StatelessWidget {
+  final Map<String, dynamic> course;
+  final bool isFavorite;
+  final VoidCallback onToggle;
+
+  const CourseItemCard({
+    super.key,
+    required this.course,
+    required this.isFavorite,
+    required this.onToggle,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      margin: const EdgeInsets.symmetric(vertical: 4),
+      child: ListTile(
+        leading: Icon(
+          course['status'] == 'done' ? Icons.check_circle : Icons.sync,
+          color: course['status'] == 'done' ? Colors.green : Colors.blue,
+        ),
+        title: Text(course['title'] ?? '', style: const TextStyle(fontWeight: FontWeight.w600)),
+        subtitle: Text('Kode: ${course['code']} • SKS: ${course['credits']}'),
+        trailing: IconButton(
+          icon: Icon(
+            isFavorite ? Icons.favorite : Icons.favorite_border,
+            color: isFavorite ? Colors.red : Colors.grey,
+          ),
+          onPressed: onToggle,
         ),
       ),
     );
