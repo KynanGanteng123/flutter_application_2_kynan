@@ -4,7 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'config/supabase_config.dart';
 import 'providers/course_provider.dart';
 import 'repositories/course_repository.dart';
-import 'screens/home_page.dart';
+import 'screens/responsive_shell.dart';
 import 'services/course_data_source.dart';
 import 'services/course_supabase_service.dart';
 
@@ -18,7 +18,7 @@ Future<void> main() async {
     anonKey: supabaseAnonKey,
   );
 
-  // Data source aktif: Supabase (cukup ubah 1 baris ini untuk berpindah REST <-> Supabase)
+  // Data source aktif: Supabase (untuk REST: CourseApiService(apiUrl))
   final CourseDataSource dataSource = CourseSupabaseService();
   final repository = CourseRepository(dataSource);
   runApp(
@@ -41,7 +41,7 @@ class MyApp extends StatelessWidget {
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.indigo),
         useMaterial3: true,
       ),
-      home: const HomePage(),
+      home: const ResponsiveShell(),
     );
   }
 }

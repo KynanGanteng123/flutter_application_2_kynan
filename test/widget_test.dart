@@ -16,7 +16,10 @@ void main() {
     );
     await tester.pump();
 
-    expect(find.textContaining('Course Data Manager'), findsOneWidget);
+    expect(find.text('Course Data Manager'), findsOneWidget);
     expect(find.textContaining('2415051040'), findsOneWidget);
+    expect(find.text('Home'), findsOneWidget);
+    expect(find.text('Courses'), findsOneWidget);
+    expect(find.text('Favorites'), findsOneWidget);
   });
 }

@@ -6,11 +6,15 @@ import '../providers/course_provider.dart';
 class CourseCard extends StatelessWidget {
   final Course course;
   final VoidCallback? onTap;
+  final VoidCallback? onEdit;
+  final VoidCallback? onDelete;
 
   const CourseCard({
     super.key,
     required this.course,
     this.onTap,
+    this.onEdit,
+    this.onDelete,
   });
 
   @override
@@ -37,24 +41,45 @@ class CourseCard extends StatelessWidget {
         leading: Icon(statusIcon, color: statusColor),
         title: Text(
           course.title,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
           style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
         ),
         subtitle: Text(
           '${course.code} • ${course.credits} SKS • ${course.status}',
           style: const TextStyle(fontSize: 12),
         ),
-        trailing: Consumer<CourseProvider>(
-          builder: (context, provider, _) {
-            final isFav = provider.isFavorite(course.code);
-            return IconButton(
-              icon: Icon(
-                isFav ? Icons.favorite : Icons.favorite_border,
-                color: isFav ? Colors.red : Colors.grey,
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (onEdit != null)
+              IconButton(
+                tooltip: 'Edit',
+                icon: const Icon(Icons.edit_outlined, size: 19, color: Colors.indigo),
+                onPressed: onEdit,
               ),
-              onPressed: () =>
-                  context.read<CourseProvider>().toggleFavorite(course.code),
-            );
-          },
+            if (onDelete != null)
+              IconButton(
+                tooltip: 'Hapus',
+                icon: const Icon(Icons.close, size: 19, color: Colors.redAccent),
+                onPressed: onDelete,
+              ),
+            Consumer<CourseProvider>(
+              builder: (context, provider, _) {
+                final isFav = provider.isFavorite(course.code);
+                return IconButton(
+                  tooltip: 'Favorit',
+                  icon: Icon(
+                    isFav ? Icons.favorite : Icons.favorite_border,
+                    size: 20,
+                    color: isFav ? Colors.red : Colors.grey,
+                  ),
+                  onPressed: () =>
+                      context.read<CourseProvider>().toggleFavorite(course.code),
+                );
+              },
+            ),
+          ],
         ),
       ),
     );
