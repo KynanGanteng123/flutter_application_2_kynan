@@ -2,15 +2,17 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'course_provider.dart';
 import 'models/course.dart';
+import 'repositories/course_repository.dart';
 import 'services/course_service.dart';
 
 const String studentName = 'Komang Kynan Tristan Amandio';
 const String studentId = '2415051040';
 
 void main() {
+  final repository = CourseRepository(CourseService());
   runApp(
     ChangeNotifierProvider(
-      create: (_) => CourseProvider(),
+      create: (_) => CourseProvider(repository),
       child: const MyApp(),
     ),
   );
@@ -23,7 +25,7 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      title: 'Course Explorer - Tahap 9',
+      title: 'Course Explorer - Tahap 10',
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.indigo),
         useMaterial3: true,
@@ -41,13 +43,12 @@ class DashboardPage extends StatefulWidget {
 }
 
 class _DashboardPageState extends State<DashboardPage> {
-  final CourseService _courseService = CourseService();
   late Future<List<Course>> coursesFuture;
 
   @override
   void initState() {
     super.initState();
-    coursesFuture = _courseService.loadCourses();
+    coursesFuture = context.read<CourseProvider>().fetchCoursesFromRepository();
   }
 
   @override
@@ -56,7 +57,7 @@ class _DashboardPageState extends State<DashboardPage> {
       backgroundColor: Colors.grey[100],
       appBar: AppBar(
         title: const Text(
-          'Course Explorer - Tahap 9',
+          'Course Explorer - Tahap 10',
           style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
         ),
         backgroundColor: Colors.indigo,
@@ -107,7 +108,7 @@ class _DashboardPageState extends State<DashboardPage> {
                                 ),
                                 SizedBox(height: 3),
                                 Text(
-                                  'NIM: $studentId • CourseService Data Source',
+                                  'NIM: $studentId • CourseRepository Pattern',
                                   style: TextStyle(fontSize: 12, color: Colors.grey),
                                 ),
                               ],
@@ -148,7 +149,7 @@ class _DashboardPageState extends State<DashboardPage> {
                   ),
                   const SizedBox(height: 12),
                   const Text(
-                    'Daftar Materi (Data dari CourseService)',
+                    'Daftar Materi (Provider -> Repository -> Service)',
                     style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 8),
