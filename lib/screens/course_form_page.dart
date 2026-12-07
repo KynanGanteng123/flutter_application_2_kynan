@@ -25,8 +25,8 @@ class _CourseFormPageState extends State<CourseFormPage> {
   void initState() {
     super.initState();
     final c = widget.initialCourse;
-    _codeController = TextEditingController(text: c?.code ?? 'MOB06');
-    _titleController = TextEditingController(text: c?.title ?? 'REST API & Backend');
+    _codeController = TextEditingController(text: c?.code ?? 'MOB04');
+    _titleController = TextEditingController(text: c?.title ?? 'REST API');
     _creditsController = TextEditingController(text: '${c?.credits ?? 3}');
     _status = c?.status ?? 'active';
   }
