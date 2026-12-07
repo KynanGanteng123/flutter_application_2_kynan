@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../models/course.dart';
 import '../providers/course_provider.dart';
+import 'course_form_page.dart';
 
 class CourseDetailPage extends StatelessWidget {
   final Course course;
@@ -18,6 +19,18 @@ class CourseDetailPage extends StatelessWidget {
         backgroundColor: Colors.indigo,
         foregroundColor: Colors.white,
         actions: [
+          IconButton(
+            tooltip: 'Edit Course',
+            icon: const Icon(Icons.edit),
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => CourseFormPage(initialCourse: course),
+                ),
+              );
+            },
+          ),
           IconButton(
             icon: Icon(isFav ? Icons.favorite : Icons.favorite_border),
             onPressed: () =>
@@ -36,6 +49,11 @@ class CourseDetailPage extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                const Text(
+                  '2415051040 • Komang Kynan Tristan Amandio',
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.indigo),
+                ),
+                const SizedBox(height: 8),
                 Text(
                   course.title,
                   style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.indigo),
@@ -45,25 +63,28 @@ class CourseDetailPage extends StatelessWidget {
                 const SizedBox(height: 6),
                 Text('Bobot SKS        : ${course.credits} SKS', style: const TextStyle(fontSize: 15)),
                 const SizedBox(height: 6),
-                Text('Kategori         : ${course.category}', style: const TextStyle(fontSize: 15)),
-                const SizedBox(height: 6),
                 Text('Status           : ${course.status}', style: const TextStyle(fontSize: 15)),
                 const Divider(height: 24),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(
-                      isFav ? 'Status: Favorit' : 'Status: Bukan Favorit',
-                      style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        color: isFav ? Colors.red : Colors.grey,
-                      ),
+                    ElevatedButton.icon(
+                      onPressed: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => CourseFormPage(initialCourse: course),
+                          ),
+                        );
+                      },
+                      icon: const Icon(Icons.edit),
+                      label: const Text('Edit'),
                     ),
                     ElevatedButton.icon(
                       onPressed: () =>
                           context.read<CourseProvider>().toggleFavorite(course.code),
                       icon: Icon(isFav ? Icons.favorite : Icons.favorite_border),
-                      label: Text(isFav ? 'Hapus Favorit' : 'Tambah Favorit'),
+                      label: Text(isFav ? 'Favorit' : 'Favorite'),
                     ),
                   ],
                 ),

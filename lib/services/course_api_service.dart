@@ -49,4 +49,18 @@ class CourseApiService {
     }
     throw Exception('Gagal membuat course (HTTP ${response.statusCode})');
   }
+
+  Future<void> updateCourse(int id, Course course) async {
+    debugPrint('=== MEMPERBARUI COURSE (HTTP PUT) ===');
+    final response = await http.put(
+      Uri.parse('$baseUrl/$id'),
+      headers: {'Content-Type': 'application/json'},
+      body: jsonEncode(course.toJson()),
+    );
+    debugPrint('HTTP PUT Status Code: ${response.statusCode}');
+
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw Exception('Gagal memperbarui course (HTTP ${response.statusCode})');
+    }
+  }
 }
