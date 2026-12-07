@@ -16,7 +16,7 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      title: 'Course Explorer - Tahap 3',
+      title: 'Course Explorer - Tahap 4',
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.indigo),
         useMaterial3: true,
@@ -31,7 +31,6 @@ Future<Map<String, dynamic>> loadStudentData() async {
   return jsonDecode(jsonString) as Map<String, dynamic>;
 }
 
-/// Ancestor terdekat sebagai Single Source of Truth
 class DashboardPage extends StatefulWidget {
   const DashboardPage({super.key});
 
@@ -42,6 +41,8 @@ class DashboardPage extends StatefulWidget {
 class _DashboardPageState extends State<DashboardPage> {
   late Future<Map<String, dynamic>> studentFuture;
   final Set<String> _favorites = {};
+  // ValueNotifier untuk memantau jumlah favorite tanpa rebuild seluruh parent
+  final ValueNotifier<int> _favoriteCounter = ValueNotifier<int>(0);
 
   @override
   void initState() {
@@ -49,7 +50,13 @@ class _DashboardPageState extends State<DashboardPage> {
     studentFuture = loadStudentData();
   }
 
-  void _handleFavoriteChanged(String code) {
+  @override
+  void dispose() {
+    _favoriteCounter.dispose();
+    super.dispose();
+  }
+
+  void _toggleFavorite(String code) {
     setState(() {
       if (_favorites.contains(code)) {
         _favorites.remove(code);
@@ -57,6 +64,7 @@ class _DashboardPageState extends State<DashboardPage> {
         _favorites.add(code);
       }
     });
+    _favoriteCounter.value = _favorites.length;
   }
 
   @override
@@ -65,7 +73,7 @@ class _DashboardPageState extends State<DashboardPage> {
       backgroundColor: Colors.grey[100],
       appBar: AppBar(
         title: const Text(
-          'Course Explorer - Tahap 3',
+          'Course Explorer - Tahap 4',
           style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
         ),
         backgroundColor: Colors.indigo,
@@ -117,7 +125,7 @@ class _DashboardPageState extends State<DashboardPage> {
                                 ),
                                 SizedBox(height: 3),
                                 Text(
-                                  'NIM: $studentId • Single Source of Truth',
+                                  'NIM: $studentId • ValueNotifier Demo',
                                   style: TextStyle(fontSize: 12, color: Colors.grey),
                                 ),
                               ],
@@ -128,30 +136,91 @@ class _DashboardPageState extends State<DashboardPage> {
                     ),
                   ),
                   const SizedBox(height: 10),
-                  // Widget 1 membaca _favorites dari parent
-                  SummaryRow(
-                    totalCourses: courses.length,
-                    favoriteCount: _favorites.length,
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Card(
+                          child: Padding(
+                            padding: const EdgeInsets.all(12),
+                            child: Row(
+                              children: [
+                                const Icon(Icons.book, color: Colors.indigo),
+                                const SizedBox(width: 10),
+                                Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    const Text('Courses', style: TextStyle(fontSize: 12, color: Colors.grey)),
+                                    Text('${courses.length} Modul',
+                                        style: const TextStyle(
+                                            fontSize: 15, fontWeight: FontWeight.bold, color: Colors.indigo)),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      // Hanya widget di dalam ValueListenableBuilder yang rebuild saat counter berubah
+                      Expanded(
+                        child: ValueListenableBuilder<int>(
+                          valueListenable: _favoriteCounter,
+                          builder: (context, value, child) {
+                            return Card(
+                              child: Padding(
+                                padding: const EdgeInsets.all(12),
+                                child: Row(
+                                  children: [
+                                    const Icon(Icons.favorite, color: Colors.red),
+                                    const SizedBox(width: 10),
+                                    Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        const Text('Favorites', style: TextStyle(fontSize: 12, color: Colors.grey)),
+                                        Text('$value',
+                                            style: const TextStyle(
+                                                fontSize: 15, fontWeight: FontWeight.bold, color: Colors.red)),
+                                      ],
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 8),
-                  // Widget 2 juga membaca _favorites yang sama (konsisten)
-                  FavoriteBadgeBar(favoriteCodes: _favorites),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 12),
                   const Text(
-                    'Daftar Materi (Lifting State Up)',
+                    'Daftar Materi (ValueNotifier + ValueListenableBuilder)',
                     style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
                   ),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: 8),
                   Expanded(
                     child: ListView.builder(
                       itemCount: courses.length,
                       itemBuilder: (context, index) {
                         final course = courses[index] as Map<String, dynamic>;
                         final code = course['code'] as String;
-                        return CourseCard(
-                          course: course,
-                          isFavorite: _favorites.contains(code),
-                          onFavoriteChanged: () => _handleFavoriteChanged(code),
+                        final isFav = _favorites.contains(code);
+                        return Card(
+                          margin: const EdgeInsets.symmetric(vertical: 4),
+                          child: ListTile(
+                            leading: Icon(
+                              course['status'] == 'done' ? Icons.check_circle : Icons.sync,
+                              color: course['status'] == 'done' ? Colors.green : Colors.blue,
+                            ),
+                            title: Text(course['title'] ?? '', style: const TextStyle(fontWeight: FontWeight.w600)),
+                            subtitle: Text('Kode: $code • SKS: ${course['credits']}'),
+                            trailing: IconButton(
+                              icon: Icon(
+                                isFav ? Icons.favorite : Icons.favorite_border,
+                                color: isFav ? Colors.red : Colors.grey,
+                              ),
+                              onPressed: () => _toggleFavorite(code),
+                            ),
+                          ),
                         );
                       },
                     ),
@@ -160,129 +229,6 @@ class _DashboardPageState extends State<DashboardPage> {
               ),
             );
           },
-        ),
-      ),
-    );
-  }
-}
-
-class SummaryRow extends StatelessWidget {
-  final int totalCourses;
-  final int favoriteCount;
-
-  const SummaryRow({
-    super.key,
-    required this.totalCourses,
-    required this.favoriteCount,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Expanded(
-          child: Card(
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Row(
-                children: [
-                  const Icon(Icons.book, color: Colors.indigo),
-                  const SizedBox(width: 10),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text('Courses', style: TextStyle(fontSize: 12, color: Colors.grey)),
-                      Text('$totalCourses Modul',
-                          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Colors.indigo)),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Card(
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Row(
-                children: [
-                  const Icon(Icons.favorite, color: Colors.red),
-                  const SizedBox(width: 10),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text('Favorites', style: TextStyle(fontSize: 12, color: Colors.grey)),
-                      Text('$favoriteCount',
-                          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Colors.red)),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class FavoriteBadgeBar extends StatelessWidget {
-  final Set<String> favoriteCodes;
-
-  const FavoriteBadgeBar({super.key, required this.favoriteCodes});
-
-  @override
-  Widget build(BuildContext context) {
-    final label = favoriteCodes.isEmpty
-        ? 'Belum ada course favorit'
-        : 'Favorit aktif (${favoriteCodes.length}): ${favoriteCodes.join(', ')}';
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      decoration: BoxDecoration(
-        color: Colors.indigo.shade50,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: Colors.indigo.shade100),
-      ),
-      child: Text(
-        label,
-        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: Colors.indigo),
-      ),
-    );
-  }
-}
-
-class CourseCard extends StatelessWidget {
-  final Map<String, dynamic> course;
-  final bool isFavorite;
-  final VoidCallback onFavoriteChanged;
-
-  const CourseCard({
-    super.key,
-    required this.course,
-    required this.isFavorite,
-    required this.onFavoriteChanged,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Card(
-      margin: const EdgeInsets.symmetric(vertical: 4),
-      child: ListTile(
-        leading: Icon(
-          course['status'] == 'done' ? Icons.check_circle : Icons.sync,
-          color: course['status'] == 'done' ? Colors.green : Colors.blue,
-        ),
-        title: Text(course['title'] ?? '', style: const TextStyle(fontWeight: FontWeight.w600)),
-        subtitle: Text('Kode: ${course['code']} • SKS: ${course['credits']}'),
-        trailing: IconButton(
-          icon: Icon(
-            isFavorite ? Icons.favorite : Icons.favorite_border,
-            color: isFavorite ? Colors.red : Colors.grey,
-          ),
-          onPressed: onFavoriteChanged,
         ),
       ),
     );
