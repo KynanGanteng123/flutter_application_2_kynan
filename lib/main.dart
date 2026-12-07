@@ -23,7 +23,7 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      title: 'Course Explorer - Tahap 6',
+      title: 'Course Explorer - Tahap 7',
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.indigo),
         useMaterial3: true,
@@ -56,13 +56,11 @@ class _DashboardPageState extends State<DashboardPage> {
 
   @override
   Widget build(BuildContext context) {
-    final provider = Provider.of<CourseProvider>(context);
-
     return Scaffold(
       backgroundColor: Colors.grey[100],
       appBar: AppBar(
         title: const Text(
-          'Course Explorer - Tahap 6',
+          'Course Explorer - Tahap 7',
           style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
         ),
         backgroundColor: Colors.indigo,
@@ -114,7 +112,7 @@ class _DashboardPageState extends State<DashboardPage> {
                                 ),
                                 SizedBox(height: 3),
                                 Text(
-                                  'NIM: $studentId • ChangeNotifierProvider',
+                                  'NIM: $studentId • watch(), read(), Consumer',
                                   style: TextStyle(fontSize: 12, color: Colors.grey),
                                 ),
                               ],
@@ -150,33 +148,13 @@ class _DashboardPageState extends State<DashboardPage> {
                         ),
                       ),
                       const SizedBox(width: 8),
-                      Expanded(
-                        child: Card(
-                          child: Padding(
-                            padding: const EdgeInsets.all(12),
-                            child: Row(
-                              children: [
-                                const Icon(Icons.favorite, color: Colors.red),
-                                const SizedBox(width: 10),
-                                Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    const Text('Favorites', style: TextStyle(fontSize: 12, color: Colors.grey)),
-                                    Text('${provider.favoriteCount}',
-                                        style: const TextStyle(
-                                            fontSize: 15, fontWeight: FontWeight.bold, color: Colors.red)),
-                                  ],
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
+                      // Menggunakan context.watch() khusus pada widget ringkasan ini
+                      const Expanded(child: FavoriteSummaryCard()),
                     ],
                   ),
                   const SizedBox(height: 12),
                   const Text(
-                    'Daftar Materi (Provider Setup)',
+                    'Daftar Materi (Consumer + read())',
                     style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 8),
@@ -186,7 +164,6 @@ class _DashboardPageState extends State<DashboardPage> {
                       itemBuilder: (context, index) {
                         final course = courses[index] as Map<String, dynamic>;
                         final code = course['code'] as String;
-                        final isFav = provider.isFavorite(code);
                         return Card(
                           margin: const EdgeInsets.symmetric(vertical: 4),
                           child: ListTile(
@@ -197,12 +174,20 @@ class _DashboardPageState extends State<DashboardPage> {
                             title: Text(course['title'] ?? '',
                                 style: const TextStyle(fontWeight: FontWeight.w600)),
                             subtitle: Text('Kode: $code • SKS: ${course['credits']}'),
-                            trailing: IconButton(
-                              icon: Icon(
-                                isFav ? Icons.favorite : Icons.favorite_border,
-                                color: isFav ? Colors.red : Colors.grey,
-                              ),
-                              onPressed: () => provider.toggleFavorite(code),
+                            // Consumer membatasi rebuild hanya pada IconButton favorite
+                            trailing: Consumer<CourseProvider>(
+                              builder: (context, provider, _) {
+                                final isFav = provider.isFavorite(code);
+                                return IconButton(
+                                  icon: Icon(
+                                    isFav ? Icons.favorite : Icons.favorite_border,
+                                    color: isFav ? Colors.red : Colors.grey,
+                                  ),
+                                  onPressed: () {
+                                    context.read<CourseProvider>().toggleFavorite(code);
+                                  },
+                                );
+                              },
                             ),
                           ),
                         );
@@ -213,6 +198,36 @@ class _DashboardPageState extends State<DashboardPage> {
               ),
             );
           },
+        ),
+      ),
+    );
+  }
+}
+
+class FavoriteSummaryCard extends StatelessWidget {
+  const FavoriteSummaryCard({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final provider = context.watch<CourseProvider>();
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Row(
+          children: [
+            const Icon(Icons.favorite, color: Colors.red),
+            const SizedBox(width: 10),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('Favorites', style: TextStyle(fontSize: 12, color: Colors.grey)),
+                Text(
+                  '${provider.favoriteCount}',
+                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Colors.red),
+                ),
+              ],
+            ),
+          ],
         ),
       ),
     );
